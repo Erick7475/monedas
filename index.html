@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Conversor de Moneda</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+
+    body {
+      font-family: 'Roboto', sans-serif;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      color: #fff;
+      margin: 0;
+      padding: 30px 20px;
+      min-height: 100vh;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 2em;
+      text-shadow: 2px 2px 5px rgba(0,0,0,0.4);
+    }
+
+    .card {
+      background: rgba(0,0,0,0.7);
+      padding: 20px;
+      border-radius: 12px;
+      max-width: 500px;
+      margin: 0 auto 20px auto;
+      text-align: center;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+    }
+
+    input[type=number], select {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 8px;
+      border: none;
+      font-size: 1em;
+      outline: none;
+      background: #fff;
+      color: #000;
+    }
+
+    select option {
+      color: #000;
+    }
+
+    button {
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      background: #ffd700;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #ffae00;
+    }
+
+    .resultado {
+      margin-top: 15px;
+      font-size: 1.2em;
+      color: #00ffdd;
+      font-weight: bold;
+    }
+
+    .historial {
+      max-width: 500px;
+      margin: 20px auto 0 auto;
+    }
+
+    .historial-card {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      padding: 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1em;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+    }
+
+    .historial-card button {
+      background: #ff4d4d;
+      color: #fff;
+      padding: 5px 10px;
+      font-size: 0.9em;
+    }
+
+    .historial-card button:hover {
+      background: #ff1a1a;
+    }
+
+    .flex-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .flex-row select {
+      flex: 1;
+    }
+
+  </style>
+</head>
+<body>
+
+<h1>Conversor de Moneda</h1>
+
+<div class="card">
+  <input type="number" id="cantidad" placeholder="Cantidad" />
+
+  <div class="flex-row">
+    <select id="de" class="monedas"></select>
+    <span>→</span>
+    <select id="a" class="monedas"></select>
+  </div>
+
+  <button onclick="convertir()">Convertir</button>
+
+  <div class="resultado" id="resultado"></div>
+</div>
+
+<div class="historial" id="historial"></div>
+
+<script>
+const monedas = [
+  "USD","EUR","GBP","MXN","BRL","ARS","COP","CLP","PEN","INR",
+  "KRW","JPY","CNY","AUD","CAD","CHF","RUB"
+];
+
+const tasas = {
+  USD: 1,
+  EUR: 0.93,
+  GBP: 0.81,
+  MXN: 18.5,
+  BRL: 5.2,
+  ARS: 350,
+  COP: 5000,
+  CLP: 850,
+  PEN: 3.8,
+  INR: 83.5,
+  KRW: 1340,
+  JPY: 145,
+  CNY: 6.9,
+  AUD: 1.48,
+  CAD: 1.35,
+  CHF: 0.91,
+  RUB: 96
+};
+
+const deSelect = document.getElementById("de");
+const aSelect = document.getElementById("a");
+const cantidadInput = document.getElementById("cantidad");
+const resultadoDiv = document.getElementById("resultado");
+const historialDiv = document.getElementById("historial");
+
+// Llenar dropdowns
+monedas.forEach(moneda => {
+  const opt1 = document.createElement("option");
+  opt1.value = moneda;
+  opt1.textContent = moneda;
+  deSelect.appendChild(opt1);
+
+  const opt2 = document.createElement("option");
+  opt2.value = moneda;
+  opt2.textContent = moneda;
+  aSelect.appendChild(opt2);
+});
+
+// Función para renderizar historial
+function renderHistorial() {
+  historialDiv.innerHTML = "";
+  const historial = JSON.parse(localStorage.getItem("historial")) || [];
+  historial.forEach((item, index) => {
+    const card = document.createElement("div");
+    card.className = "historial-card";
+    card.innerHTML = `<span>${item}</span> <button onclick="eliminarHistorial(${index})">Eliminar</button>`;
+    historialDiv.appendChild(card);
+  });
+}
+
+// Función para eliminar un elemento del historial
+function eliminarHistorial(index) {
+  const historial = JSON.parse(localStorage.getItem("historial")) || [];
+  historial.splice(index, 1);
+  localStorage.setItem("historial", JSON.stringify(historial));
+  renderHistorial();
+}
+
+// Función de conversión
+function convertir() {
+  const cantidad = parseFloat(cantidadInput.value);
+  const de = deSelect.value;
+  const a = aSelect.value;
+
+  if(isNaN(cantidad)) {
+    alert("Ingresa una cantidad válida");
+    return;
+  }
+
+  const resultado = (cantidad / tasas[de]) * tasas[a];
+  const textoResultado = `${cantidad} ${de} = ${resultado.toFixed(2)} ${a}`;
+  resultadoDiv.innerText = textoResultado;
+
+  // Guardar en historial
+  const historial = JSON.parse(localStorage.getItem("historial")) || [];
+  historial.unshift(textoResultado); // agregamos al inicio
+  localStorage.setItem("historial", JSON.stringify(historial));
+
+  renderHistorial();
+}
+
+// Cargar historial al iniciar
+window.addEventListener("load", renderHistorial);
+</script>
+
+</body>
+</html>
